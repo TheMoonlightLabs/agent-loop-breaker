@@ -56,3 +56,11 @@ test("LoopBreaker computes entropy", () => {
   assert.equal(lowEnt, 0);
   assert.ok(highEnt > 3.5);
 });
+
+test("LoopBreaker detects identical calls regardless of parameter key ordering", () => {
+  const breaker = new LoopBreaker({ maxIdenticalCalls: 2 });
+  assert.equal(breaker.recordToolCall("fetch", { url: "https://api.test", method: "GET" }).tripped, false);
+  const trip = breaker.recordToolCall("fetch", { method: "GET", url: "https://api.test" });
+  assert.equal(trip.tripped, true);
+  assert.ok(trip.reason.includes("identical consecutive calls"));
+});
