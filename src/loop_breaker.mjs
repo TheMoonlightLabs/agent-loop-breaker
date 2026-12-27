@@ -6,6 +6,17 @@
 
 import crypto from "node:crypto";
 
+function stableStringify(obj) {
+  if (obj === null || typeof obj !== "object") {
+    return JSON.stringify(obj);
+  }
+  if (Array.isArray(obj)) {
+    return "[" + obj.map(stableStringify).join(",") + "]";
+  }
+  const keys = Object.keys(obj).sort();
+  return "{" + keys.map(k => JSON.stringify(k) + ":" + stableStringify(obj[k])).join(",") + "}";
+}
+
 export class LoopBreaker {
   constructor(options = {}) {
     this.maxIdenticalCalls = options.maxIdenticalCalls || 3;
@@ -15,7 +26,7 @@ export class LoopBreaker {
   }
 
   hashCall(toolName, params) {
-    const serialized = typeof params === "string" ? params : JSON.stringify(params || {});
+    const serialized = typeof params === "string" ? params : stableStringify(params || {});
     return crypto.createHash("sha256").update(`${toolName}:${serialized}`).digest("hex").slice(0, 16);
   }
 
